@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>24 Días Contigo · Calendario de Adviento Navideño</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fuentes románticas y modernas -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,400;1,600&display=swap" rel="stylesheet" />
+  <!-- Iconos Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top center, #1b3a33 0%, #0e201c 52%, #07100e 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-serif-romantic {
+      font-family: 'Playfair Display', serif;
+    }
+
+    /* Nieve animada en segundo plano */
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Guirnalda de luces navideñas */
+    .fairy-lights {
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-start;
+      width: 100%;
+      overflow: hidden;
+      pointer-events: none;
+      padding: 0 8px;
+    }
+
+    .bulb {
+      width: 10px;
+      height: 14px;
+      border-radius: 50% 50% 50% 50% / 35% 35% 65% 65%;
+      position: relative;
+      animation: twinkle 2.2s infinite ease-in-out alternate;
+    }
+
+    .bulb::before {
+      content: '';
+      position: absolute;
+      top: -4px;
+      left: 2px;
+      width: 6px;
+      height: 4px;
+      background: #1f2937;
+      border-radius: 2px;
+    }
+
+    .bulb:nth-child(4n+1) { background: #fbbf24; box-shadow: 0 0 12px #fbbf24; animation-delay: 0s; }
+    .bulb:nth-child(4n+2) { background: #f87171; box-shadow: 0 0 12px #f87171; animation-delay: 0.5s; }
+    .bulb:nth-child(4n+3) { background: #34d399; box-shadow: 0 0 12px #34d399; animation-delay: 1s; }
+    .bulb:nth-child(4n+4) { background: #fde68a; box-shadow: 0 0 12px #fde68a; animation-delay: 1.5s; }
+
+    @keyframes twinkle {
+      0% { opacity: 0.45; transform: scale(0.95); }
+      100% { opacity: 1; transform: scale(1.08); }
+    }
+
+    /* Tarjeta de cada día */
+    .advent-card {
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+    .advent-card:hover {
+      transform: translateY(-4px);
+    }
+
+    /* Vibración suave cuando está bloqueado */
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-5px) rotate(-1deg); }
+      40% { transform: translateX(5px) rotate(1deg); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .shake-locked {
+      animation: gentleShake 0.45s ease-in-out;
+    }
+
+    /* Papel pergamino cálido para la carta */
+    .parchment-letter {
+      background: linear-gradient(145deg, #fffdf8 0%, #f8efe0 100%);
+      color: #291d18;
+      box-shadow: 0 25px 60px -12px rgba(0, 0, 0, 0.8), inset 0 0 36px rgba(217, 167, 96, 0.16);
+    }
+  </style>
+</head>
+<body class="relative antialiased selection:bg-amber-400/30 selection:text-amber-100">
+
+  <!-- Nieve en el fondo -->
+  <canvas id="snowCanvas"></canvas>
+
+  <!-- Guirnalda de luces superior -->
+  <div class="relative z-10 border-b border-amber-400/15 bg-black/30 backdrop-blur-sm">
+    <div class="fairy-lights py-2" id="fairyLightsContainer"></div>
+  </div>
+
+  <!-- Contenedor principal -->
+  <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-28">
+
+    <!-- Barra superior -->
+    <header class="flex flex-wrap items-center justify-between gap-3 mb-7 bg-white/5 border border-amber-400/20 rounded-2xl px-4 py-3 backdrop-blur-md shadow-lg">
+      <div class="flex items-center gap-2.5 text-xs sm:text-sm text-amber-100/90">
+        <span class="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span id="realDateBadge">Sincronizando fecha oficial...</span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Botón Volver a Inicio (cuando estás viendo o creando) -->
+        <button id="btnGoHome" type="button" class="hidden items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-amber-100/85 border border-white/10 transition">
+          <i class="fa-solid fa-house"></i>
+          <span>Inicio</span>
+        </button>
+
+        <!-- Indicador de Modo Edición activo -->
+        <span id="modeIndicator" class="hidden items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40">
+          <i class="fa-solid fa-pen-to-square"></i> Modo Edición
+        </span>
+
+        <!-- Botón Copiar Enlace para Pareja -->
+        <button id="btnCopyPartnerLinkTop" type="button" class="hidden items-center gap-2 text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400/30 transition shadow">
+          <i class="fa-solid fa-link"></i>
+          <span>Copiar enlace para mi pareja</span>
+        </button>
+
+        <!-- Botón Título y Canción (solo en modo edición) -->
+        <button id="btnOpenGeneralSettings" type="button" class="hidden items-center gap-2 text-xs sm:text-sm font-medium px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/30 transition">
+          <i class="fa-solid fa-music"></i>
+          <span>Título y Canción</span>
+        </button>
+
+        <!-- Botón discreto Editar (PIN) / Salir de Edición -->
+        <button id="btnToggleEditMode" type="button" class="hidden items-center gap-2 text-xs sm:text-sm font-medium px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-amber-100 border border-white/15 transition">
+          <i class="fa-solid fa-lock text-amber-300" id="editLockIcon"></i>
+          <span id="editBtnLabel">Editar (PIN)</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ESTADO DE CARGA -->
+    <section id="loadingScreen" class="flex flex-col items-center justify-center py-24 text-center">
+      <div class="w-12 h-12 border-4 border-amber-400/30 border-t-amber-400 rounded-full animate-spin mb-4"></div>
+      <p class="font-serif-romantic text-xl text-amber-100">Preparando tu espacio navideño...</p>
+      <p class="text-xs text-amber-200/70 mt-1">Conectando con la nube y verificando fecha real</p>
+    </section>
+
+    <!-- PANTALLA 1: BIENVENIDA CON DOS BOTONES CLAROS (Sin ?cal= en la URL) -->
+    <section id="welcomeScreen" class="hidden max-w-2xl mx-auto my-8">
+      <div class="bg-gradient-to-b from-[#17322c]/95 to-[#0f211d]/95 border border-amber-400/30 rounded-3xl p-7 sm:p-10 shadow-2xl text-center backdrop-blur-md">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-red-900/50 border border-amber-400/35 text-amber-300 text-3xl mb-5 shadow-inner">
+          <i class="fa-solid fa-gift"></i>
+        </div>
+
+        <h1 class="font-serif-romantic text-3xl sm:text-5xl font-bold text-amber-100 leading-tight">
+          Calendario de Adviento Romántico
+        </h1>
+        <p class="text-sm sm:text-base text-amber-100/80 mt-3 max-w-lg mx-auto leading-relaxed">
+          Crea un regalo privado del <strong>1 al 24 de diciembre</strong> para tu pareja. Cada día se abrirá únicamente cuando llegue su fecha real.
+        </p>
+
+        <!-- Botones principales -->
+        <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <button id="btnShowCreateForm" type="button"
+            class="py-4 px-6 rounded-2xl bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 hover:from-amber-400 hover:to-yellow-400 text-stone-950 font-bold text-base shadow-xl shadow-amber-500/20 transition flex flex-col items-center justify-center gap-1">
+            <span class="flex items-center gap-2"><i class="fa-solid fa-wand-magic-sparkles"></i> Crear mi Calendario</span>
+            <span class="text-[11px] font-medium text-stone-900/80">Empezar desde cero ahora</span>
+          </button>
+
+          <button id="btnShowOpenExisting" type="button"
+            class="py-4 px-6 rounded-2xl bg-white/10 hover:bg-white/15 text-amber-100 border border-amber-300/30 font-semibold text-base transition flex flex-col items-center justify-center gap-1">
+            <span class="flex items-center gap-2"><i class="fa-solid fa-key text-amber-300"></i> Ya tengo uno / Editar con PIN</span>
+            <span class="text-[11px] font-normal text-amber-100/70">Abrir calendario existente</span>
+          </button>
+        </div>
+
+        <!-- Acceso rápido si el navegador recuerda el último calendario creado -->
+        <div id="recentCalendarBanner" class="hidden mt-6 p-4 rounded-2xl bg-emerald-950/60 border border-emerald-400/30 text-left flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div class="text-xs sm:text-sm">
+            <p class="font-semibold text-emerald-200"><i class="fa-solid fa-clock-rotate-left mr-1"></i> Último calendario en este dispositivo:</p>
+            <p class="text-amber-100/85 mt-0.5" id="recentCalendarInfo">24 Días Contigo</p>
+          </div>
+          <button id="btnOpenRecentCalendar" type="button" class="shrink-0 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-stone-950 font-bold text-xs transition">
+            Abrir ahora
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANTALLA 2: FORMULARIO DE CREACIÓN DIRECTA (Sin pedir PIN previo) -->
+    <section id="createScreen" class="hidden max-w-xl mx-auto my-6 bg-gradient-to-b from-[#17322c]/95 to-[#0f211d]/95 border border-amber-400/30 rounded-3xl p-6 sm:p-8 shadow-2xl backdrop-blur-md">
+      <div class="flex items-center justify-between mb-5">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Paso 1 de 1</span>
+          <h2 class="font-serif-romantic text-2xl sm:text-3xl font-bold text-amber-100">Crear mi Calendario</h2>
+        </div>
+        <button id="btnBackFromCreate" type="button" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-amber-100">
+          <i class="fa-solid fa-arrow-left mr-1"></i> Volver
+        </button>
+      </div>
+
+      <!-- Mensaje inline de estado / error en creación -->
+      <div id="createStatusBox" class="hidden mb-4 p-3.5 rounded-xl text-xs sm:text-sm font-medium"></div>
+
+      <form id="createCalendarForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/90 mb-1.5">Título del Calendario</label>
+          <input type="text" id="setupTitle" required maxlength="70" value="24 Días Contigo en Navidad"
+            class="w-full rounded-xl bg-black/40 border border-amber-300/25 px-4 py-3 text-sm text-white placeholder-white/40 focus:outline-none focus:border-amber-400" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/90 mb-1.5">Para (Tu pareja)</label>
+            <input type="text" id="setupToName" required maxlength="40" placeholder="Ej. Mi Amor"
+              class="w-full rounded-xl bg-black/40 border border-amber-300/25 px-4 py-3 text-sm text-white placeholder-white/40 focus:outline-none focus:border-amber-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/90 mb-1.5">De (Tu nombre)</label>
+            <input type="text" id="setupFromName" required maxlength="40" placeholder="Ej. Quien más te ama"
+              class="w-full rounded-xl bg-black/40 border border-amber-300/25 px-4 py-3 text-sm text-white placeholder-white/40 focus:outline-none focus:border-amber-400" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/90 mb-1.5">
+            Crea un PIN Secreto Nuevo <span class="text-amber-300/80 font-normal normal-case">(4 a 6 dígitos para que solo tú edites)</span>
+          </label>
+          <input type="text" inputmode="numeric" id="setupPin" required minlength="4" maxlength="8" placeholder="Ej. 2412"
+            class="w-full rounded-xl bg-black/40 border border-amber-300/25 px-4 py-3 text-sm text-white tracking-widest placeholder-white/40 focus:outline-none focus:border-amber-400" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/90 mb-1.5">
+            Canción de fondo <span class="text-amber-300/70 font-normal normal-case">(opcional: enlace de YouTube o .mp3)</span>
+          </label>
+          <input type="text" id="setupSongUrl" placeholder="https://www.youtube.com/watch?v=... (puedes ponerla después)"
+            class="w-full rounded-xl bg-black/40 border border-amber-300/25 px-4 py-3 text-sm text-white placeholder-white/40 focus:outline-none focus:border-amber-400" />
+        </div>
+
+        <button type="submit" id="btnCreateSubmit"
+          class="w-full mt-2 py-3.5 px-6 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 hover:from-amber-400 hover:to-yellow-400 text-stone-950 font-bold text-sm sm:text-base shadow-lg transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-sparkles"></i>
+          <span>Guardar y Empezar a Editar mis 24 Días</span>
+        </button>
+      </form>
+    </section>
+
+    <!-- PANTALLA 3: ABRIR CALENDARIO EXISTENTE / EDITAR CON PIN -->
+    <section id="openExistingScreen" class="hidden max-w-md mx-auto my-8 bg-gradient-to-b from-[#17322c]/95 to-[#0f211d]/95 border border-amber-400/30 rounded-3xl p-6 sm:p-8 shadow-2xl backdrop-blur-md">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="font-serif-romantic text-2xl font-bold text-amber-100">Abrir Calendario Existente</h2>
+        <button id="btnBackFromExisting" type="button" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-amber-100">
+          <i class="fa-solid fa-arrow-left mr-1"></i> Volver
+        </button>
+      </div>
+
+      <p class="text-xs text-amber-100/80 mb-4 leading-relaxed">
+        Pega el enlace completo o el código de tu calendario (ej. <code>nav-xxxxxxxxxx</code>) y tu PIN secreto para entrar directo a editar.
+      </p>
+
+      <!-- Mensaje inline de validación -->
+      <div id="existingStatusBox" class="hidden mb-4 p-3 rounded-xl text-xs font-medium"></div>
+
+      <form id="openExistingForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/90 mb-1.5">Enlace o Código del Calendario</label>
+          <input type="text" id="existingCalInput" required placeholder="Pega aquí el enlace o código nav-..."
+            class="w-full rounded-xl bg-black/40 border border-amber-300/25 px-4 py-3 text-sm text-white placeholder-white/40 focus:outline-none focus:border-amber-400" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/90 mb-1.5">Tu PIN Secreto</label>
+          <input type="password" id="existingPinInput" required placeholder="Ingresa tu PIN"
+            class="w-full rounded-xl bg-black/40 border border-amber-300/25 px-4 py-3 text-sm text-white tracking-widest placeholder-white/40 focus:outline-none focus:border-amber-400" />
+        </div>
+
+        <button type="submit" id="btnOpenExistingSubmit"
+          class="w-full py-3.5 px-6 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 font-bold text-sm shadow-lg transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-lock-open"></i>
+          <span>Entrar a Editar</span>
+        </button>
+      </form>
+    </section>
+
+    <!-- PANTALLA 4: VISTA PRINCIPAL DEL CALENDARIO (1 AL 24 DE DICIEMBRE) -->
+    <main id="calendarMain" class="hidden">
+      <!-- Banner superior destacado en Modo Edición -->
+      <div id="editBanner" class="hidden mb-7 rounded-2xl bg-gradient-to-r from-amber-500/20 via-emerald-900/40 to-amber-500/20 border border-amber-400/45 p-4 sm:p-5 shadow-lg">
+        <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-amber-400 text-stone-950 flex items-center justify-center shrink-0 font-bold text-lg">
+              <i class="fa-solid fa-wand-magic-sparkles"></i>
+            </div>
+            <div>
+              <h3 class="font-bold text-amber-200 text-sm sm:text-base">¡Listo! Estás en Modo Edición</h3>
+              <p class="text-xs sm:text-sm text-amber-100/85 mt-0.5">
+                Toca cualquier número del <strong>1 al 24</strong> para personalizar su carta, foto o cupón. Cuando termines, copia el enlace para enviárselo a tu pareja.
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end">
+            <button id="btnBannerCopyLink" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-stone-950 font-bold text-xs sm:text-sm transition flex items-center gap-1.5 shadow">
+              <i class="fa-solid fa-copy"></i>
+              <span>Copiar enlace para mi pareja</span>
+            </button>
+            <button id="btnFinishEditing" type="button" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-100 font-semibold text-xs sm:text-sm transition">
+              Ver como Regalo
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Encabezado Romántico del Calendario -->
+      <div class="text-center max-w-3xl mx-auto mb-9">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-red-950/75 border border-amber-400/30 text-amber-200 text-xs font-medium tracking-wide uppercase mb-4 shadow">
+          <i class="fa-solid fa-holly-berry text-red-400"></i>
+          <span>1 al 24 de Diciembre · Edición Especial</span>
+          <i class="fa-solid fa-holly-berry text-red-400"></i>
+        </div>
+
+        <h1 id="calTitleDisplay" class="font-serif-romantic text-3xl sm:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-100 via-yellow-200 to-amber-100 leading-tight">
+          24 Días Contigo en Navidad
+        </h1>
+
+        <p id="calSubtitleDisplay" class="mt-3 text-sm sm:text-base text-amber-100/80 leading-relaxed max-w-2xl mx-auto">
+          Cada día de diciembre guarda un pedacito de lo que siento por ti. Abre una sorpresa cada día hasta Navidad.
+        </p>
+
+        <div class="mt-4 flex flex-wrap items-center justify-center gap-3 text-xs sm:text-sm text-amber-200/90">
+          <span class="px-3.5 py-1 rounded-full bg-white/5 border border-white/10">
+            Para: <strong id="calToDisplay" class="text-amber-300 font-semibold">Mi Amor</strong>
+          </span>
+          <span class="text-amber-400/60">✦</span>
+          <span class="px-3.5 py-1 rounded-full bg-white/5 border border-white/10">
+            De: <strong id="calFromDisplay" class="text-amber-300 font-semibold">Tu Pareja</strong>
+          </span>
+        </div>
+
+        <!-- Barra de progreso -->
+        <div class="mt-6 max-w-md mx-auto">
+          <div class="flex justify-between text-xs text-amber-200/75 mb-1.5">
+            <span>Sorpresas abiertas</span>
+            <span id="progressText">0 / 24 días</span>
+          </div>
+          <div class="w-full h-2.5 bg-black/45 rounded-full overflow-hidden border border-amber-400/20 p-0.5">
+            <div id="progressBar" class="h-full bg-gradient-to-r from-red-500 via-amber-400 to-emerald-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cuadrícula de los 24 días -->
+      <div id="daysGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5 sm:gap-5"></div>
+    </main>
+  </div>
+
+  <!-- REPRODUCTOR FLOTANTE DE MÚSICA -->
+  <div id="musicPlayerBar" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-30 w-[94%] max-w-md bg-[#112420]/95 border border-amber-400/35 rounded-2xl px-4 py-3 shadow-2xl backdrop-blur-md">
+    <div class="flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="btnMusicPlayPause" type="button" aria-label="Reproducir o pausar música"
+          class="w-10 h-10 shrink-0 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 text-stone-950 flex items-center justify-center shadow-md hover:scale-105 transition">
+          <i class="fa-solid fa-play ml-0.5" id="musicPlayIcon"></i>
+        </button>
+        <div class="min-w-0">
+          <p class="text-xs font-semibold text-amber-200 truncate" id="musicSongTitle">Melodía Navideña Suave</p>
+          <p class="text-[11px] text-amber-100/65 truncate" id="musicStatusText">Toca Play para escuchar nuestra canción</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <i class="fa-solid fa-volume-low text-amber-300/80 text-xs"></i>
+        <input type="range" id="musicVolume" min="0" max="100" value="70" aria-label="Volumen"
+          class="w-16 sm:w-20 accent-amber-400 cursor-pointer" />
+      </div>
+    </div>
+    <div id="ytPlayerWrapper" class="hidden w-0 h-0 overflow-hidden">
+      <div id="ytPlayer"></div>
+    </div>
+    <audio id="html5AudioPlayer" loop preload="none"></audio>
+  </div>
+
+  <!-- MODAL 1: CARTA ROMÁNTICA DEL DÍA (MODO REGALO) -->
+  <div id="dayViewModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="parchment-letter relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl p-6 sm:p-8 border-2 border-amber-500/40">
+      <button id="btnCloseViewModal" type="button" class="sticky top-0 float-right w-9 h-9 rounded-full bg-stone-900/10 hover:bg-stone-900/20 text-stone-800 flex items-center justify-center transition">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <div class="text-center mb-5 clear-both">
+        <span id="modalDayBadge" class="inline-block px-3.5 py-1 rounded-full bg-red-800 text-amber-100 text-xs font-semibold tracking-wider uppercase mb-2">
+          1 de Diciembre
+        </span>
+        <h2 id="modalDayTitle" class="font-serif-romantic text-2xl sm:text-3xl font-bold text-stone-900">
+          Título del día
+        </h2>
+        <div class="w-16 h-0.5 bg-amber-600/40 mx-auto mt-3"></div>
+      </div>
+
+      <div id="modalDayImageWrap" class="hidden mb-5 rounded-2xl overflow-hidden border border-amber-900/15 shadow-md bg-stone-200">
+        <img id="modalDayImage" src="" alt="Recuerdo especial" class="w-full max-h-72 object-cover"
+          onerror="this.parentElement.classList.add('hidden')" />
+      </div>
+
+      <div id="modalDayMessage" class="text-stone-800 text-sm sm:text-base leading-relaxed whitespace-pre-line"></div>
+
+      <div id="modalDayCouponWrap" class="hidden mt-6 p-4 rounded-2xl border-2 border-dashed border-red-800/40 bg-red-900/5 text-center">
+        <p class="text-[11px] font-bold uppercase tracking-widest text-red-800 mb-1">
+          <i class="fa-solid fa-ticket mr-1"></i> Sorpresa Especial Desbloqueada
+        </p>
+        <p id="modalDayCouponText" class="font-serif-romantic text-lg font-semibold text-stone-900"></p>
+      </div>
+
+      <div class="mt-7 pt-4 border-t border-stone-900/10 flex items-center justify-between text-xs text-stone-600">
+        <span id="modalSignature">Con todo mi amor</span>
+        <button id="btnCloseViewModalBottom" type="button" class="px-4 py-2 rounded-xl bg-red-800 hover:bg-red-700 text-amber-50 font-medium transition">
+          Cerrar carta
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: EDITAR UN DÍA ESPECÍFICO -->
+  <div id="dayEditModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl bg-[#132723] border border-amber-400/35 p-6 sm:p-7 shadow-2xl text-white">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-serif-romantic text-2xl font-bold text-amber-200" id="editModalHeading">Editar Día 1 de Diciembre</h3>
+        <button id="btnCloseEditModal" type="button" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div id="editDayStatusBox" class="hidden mb-3 p-3 rounded-xl text-xs font-medium"></div>
+
+      <form id="editDayForm" class="space-y-4">
+        <input type="hidden" id="editDayNumber" />
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/90 mb-1">Título de la sorpresa</label>
+          <input type="text" id="editDayTitle" required maxlength="80"
+            class="w-full rounded-xl bg-black/40 border border-amber-300/25 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/90 mb-1">Tu carta o mensaje romántico</label>
+          <textarea id="editDayMessage" rows="5" required maxlength="2500"
+            class="w-full rounded-xl bg-black/40 border border-amber-300/25 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400 leading-relaxed"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/90 mb-1">
+            URL de Foto o Recuerdo <span class="text-amber-200/60 font-normal normal-case">(opcional)</span>
+          </label>
+          <input type="url" id="editDayImageUrl" placeholder="https://ejemplo.com/nuestra-foto.jpg"
+            class="w-full rounded-xl bg-black/40 border border-amber-300/25 px-3.5 py-2.5 text-sm text-white placeholder-white/35 focus:outline-none focus:border-amber-400" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/90 mb-1">
+            Cupón / Vale Especial <span class="text-amber-200/60 font-normal normal-case">(opcional)</span>
+          </label>
+          <input type="text" id="editDayCoupon" maxlength="120" placeholder="Ej. Vale por una cena romántica juntos"
+            class="w-full rounded-xl bg-black/40 border border-amber-300/25 px-3.5 py-2.5 text-sm text-white placeholder-white/35 focus:outline-none focus:border-amber-400" />
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-2">
+          <button type="button" id="btnCancelDayEdit" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-sm font-medium">
+            Cancelar
+          </button>
+          <button type="submit" id="btnSaveDayEdit" class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 font-bold text-sm shadow-lg transition">
+            Guardar Día
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: TÍTULO, DEDICATORIA Y CANCIÓN -->
+  <div id="generalSettingsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl bg-[#132723] border border-amber-400/35 p-6 sm:p-7 shadow-2xl text-white">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-serif-romantic text-2xl font-bold text-amber-200">Personalizar Título y Canción</h3>
+        <button id="btnCloseGeneralModal" type="button" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div id="generalStatusBox" class="hidden mb-3 p-3 rounded-xl text-xs font-medium"></div>
+
+      <form id="generalSettingsForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/90 mb-1">Título Principal</label>
+          <input type="text" id="genTitle" required maxlength="70"
+            class="w-full rounded-xl bg-black/40 border border-amber-300/25 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/90 mb-1">Dedicatoria Inicial</label>
+          <textarea id="genSubtitle" rows="2" required maxlength="260"
+            class="w-full rounded-xl bg-black/40 border border-amber-300/25 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/90 mb-1">Para (Tu pareja)</label>
+            <input type="text" id="genToName" required maxlength="40"
+              class="w-full rounded-xl bg-black/40 border border-amber-300/25 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/90 mb-1">De (Tu nombre)</label>
+            <input type="text" id="genFromName" required maxlength="40"
+              class="w-full rounded-xl bg-black/40 border border-amber-300/25 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400" />
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-white/10">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-amber-300 mb-1">
+            <i class="fa-solid fa-music mr-1"></i> Canción Romántica / Navideña
+          </label>
+          <p class="text-[11px] text-amber-100/70 mb-2">
+            Pega un enlace de <strong>YouTube</strong> (ej. <code>https://youtu.be/...</code>) o un enlace directo <code>.mp3</code>.
+          </p>
+          <input type="text" id="genSongUrl" placeholder="https://www.youtube.com/watch?v=..."
+            class="w-full rounded-xl bg-black/40 border border-amber-300/25 px-3.5 py-2.5 text-sm text-white placeholder-white/35 focus:outline-none focus:border-amber-400 mb-2" />
+          <input type="text" id="genSongName" maxlength="60" placeholder="Nombre de la canción (ej. Nuestra Canción)"
+            class="w-full rounded-xl bg-black/40 border border-amber-300/25 px-3.5 py-2.5 text-sm text-white placeholder-white/35 focus:outline-none focus:border-amber-400" />
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-2">
+          <button type="button" id="btnCancelGeneral" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-sm font-medium">
+            Cancelar
+          </button>
+          <button type="submit" id="btnSaveGeneral" class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 font-bold text-sm shadow-lg transition">
+            Guardar Cambios
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 4: VERIFICAR PIN EN MODO REGALO -->
+  <div id="pinModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-3xl bg-[#132723] border border-amber-400/35 p-6 shadow-2xl text-white">
+      <div class="text-center mb-4">
+        <div class="w-12 h-12 rounded-2xl bg-amber-400/15 text-amber-300 flex items-center justify-center mx-auto mb-3 text-xl">
+          <i class="fa-solid fa-key"></i>
+        </div>
+        <h3 class="font-serif-romantic text-xl font-bold text-amber-100">Editar este Calendario</h3>
+        <p class="text-xs text-amber-100/75 mt-1">Ingresa el PIN secreto con el que creaste este calendario.</p>
+      </div>
+
+      <!-- Mensaje inline siempre visible cuando hay error o estado -->
+      <div id="pinStatusBox" class="hidden mb-3 p-3 rounded-xl text-xs font-medium text-center"></div>
+
+      <form id="pinForm" class="space-y-4">
+        <input type="password" id="pinInput" required placeholder="Ingresa tu PIN"
+          class="w-full text-center tracking-widest rounded-xl bg-black/40 border border-amber-300/30 px-4 py-3 text-base text-white focus:outline-none focus:border-amber-400" />
+
+        <div class="flex gap-2">
+          <button type="button" id="btnCancelPin" class="w-1/2 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-sm">
+            Cancelar
+          </button>
+          <button type="submit" id="btnSubmitPin" class="w-1/2 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 font-bold text-sm">
+            Desbloquear
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST FLOTANTE -->
+  <div id="toastNotification" class="fixed top-5 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+    <div class="px-5 py-3 rounded-2xl bg-[#1a332e] border border-amber-400/45 text-amber-100 text-xs sm:text-sm font-medium shadow-2xl flex items-center gap-2.5 backdrop-blur-md">
+      <i id="toastIcon" class="fa-solid fa-heart text-amber-400"></i>
+      <span id="toastMessage">Mensaje</span>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. CONFIGURACIÓN DE FIREBASE Y RESPALDO SEGURO EN MEMORIA
+    // =========================================================================
+    const appId = typeof __app_id !== "undefined" ? __app_id : "default-app-id";
+    const firebaseConfig = typeof __firebase_config !== "undefined" ? JSON.parse(__firebase_config) : null;
+
+    let app = null;
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let firestoreReady = false;
+
+    // Respaldo seguro en memoria por si el iframe bloquea localStorage
+    const memoryStorage = {};
+    function safeSetLocal(key, value) {
+      memoryStorage[key] = value;
+      try {
+        window.localStorage.setItem(key, value);
+      } catch (_) {
+        // Ignorar silenciosamente si el sandbox bloquea localStorage
+      }
+    }
+    function safeGetLocal(key) {
+      try {
+        const val = window.localStorage.getItem(key);
+        if (val !== null) return val;
+      } catch (_) {
+        // Usar respaldo en memoria
+      }
+      return memoryStorage[key] || null;
+    }
+
+    // Fechas objetivo del Calendario de Adviento: 1 al 24 de diciembre de 2026
+    const TARGET_YEAR = 2026;
+    const TARGET_MONTH = 12;
+
+    let calendarId = null;
+    let calendarData = null;
+    let isEditMode = false;
+    let unsubscribeSnapshot = null;
+
+    let officialDateISO = null;
+    let officialDayOfMonth = 0;
+
+    // =========================================================================
+    // 2. CONTENIDO INICIAL ROMÁNTICO DE LOS 24 DÍAS
+    // =========================================================================
+    const DEFAULT_ROMANTIC_DAYS = [
+      { day: 1, title: "El comienzo de nuestra Navidad", message: "Hoy empieza diciembre y mi mejor regalo ya eres tú. Quise prepararte este rincón secreto para recordarte cada día cuánto te amo.", imageUrl: "", coupon: "Vale por un abrazo largo apenas nos veamos" },
+      { day: 2, title: "Lo que más me gusta de ti", message: "Tu sonrisa tiene el poder de iluminar hasta mis días más grises. Gracias por ser mi paz y mi alegría favorita.", imageUrl: "", coupon: "" },
+      { day: 3, title: "Un recuerdo juntos", message: "Hoy estuve pensando en nuestros momentos juntos y confirmé una vez más que contigo todo es más bonito.", imageUrl: "", coupon: "Vale por elegir la película de nuestra próxima cita" },
+      { day: 4, title: "Mi lugar favorito", message: "No importa el lugar ni la hora; mi sitio favorito en el mundo siempre será a tu lado.", imageUrl: "", coupon: "" },
+      { day: 5, title: "Pequeños detalles", message: "Me encanta la forma en que me miras, cómo me escuchas y cómo haces que cada día valga la pena.", imageUrl: "", coupon: "Vale por tu postre o antojo favorito" },
+      { day: 6, title: "Razón #6 para amarte", message: "Porque contigo puedo ser exactamente quien soy, sin miedos y con el corazón lleno.", imageUrl: "", coupon: "" },
+      { day: 7, title: "Primera semana de diciembre", message: "Ya pasaron 7 días de este mes y cada día me enamoro un poquito más de ti.", imageUrl: "", coupon: "Vale por un masaje relajante sin prisas" },
+      { day: 8, title: "Tu voz y tu risa", message: "Escuchar tu risa es mi melodía navideña preferida. Nunca dejes de brillar así.", imageUrl: "", coupon: "" },
+      { day: 9, title: "Nuestros planes", message: "Me emociona pensar en todos los sueños, viajes y Navidades que aún nos faltan por vivir juntos.", imageUrl: "", coupon: "Vale por una cita sorpresa planeada por mí" },
+      { day: 10, title: "A mitad de camino", message: "Hoy abres la casilla 10. Solo quería decirte: gracias por existir y por caminar conmigo.", imageUrl: "", coupon: "" },
+      { day: 11, title: "Lo que admiro de ti", message: "Admiro tu fuerza, tu nobleza y ese corazón tan bonito que tienes.", imageUrl: "", coupon: "Vale por un desayuno o café preparado con amor" },
+      { day: 12, title: "Contigo todo es magia", message: "La magia de la Navidad no está en las luces, está en tenerte cerca y poder tomar tu mano.", imageUrl: "", coupon: "" },
+      { day: 13, title: "Un deseo para ti", message: "Hoy le pido a la vida que siempre te regale motivos para sonreír, y que me permita ser parte de ellos.", imageUrl: "", coupon: "Vale por un deseo que quieras pedir hoy" },
+      { day: 14, title: "A diez días de Nochebuena", message: "Faltan solo 10 días para Navidad, pero siento que contigo vivo en fiesta todo el año.", imageUrl: "", coupon: "" },
+      { day: 15, title: "Nuestra historia", message: "Si volviera a empezar, te elegiría a ti mil veces más sin dudarlo ni un segundo.", imageUrl: "", coupon: "Vale por una tarde de fotos y recuerdos juntos" },
+      { day: 16, title: "Eres mi hogar", message: "Donde estés tú, ahí está mi hogar. Gracias por cuidarme y quererme tan bonito.", imageUrl: "", coupon: "" },
+      { day: 17, title: "Una canción para nosotros", message: "Cada canción bonita me recuerda a ti. Sube el volumen de nuestra música y piensa en mí.", imageUrl: "", coupon: "Vale por bailar juntos nuestra canción" },
+      { day: 18, title: "Tu mirada", message: "En tus ojos encontré todo lo que ni siquiera sabía que estaba buscando.", imageUrl: "", coupon: "" },
+      { day: 19, title: "Casi llega Navidad", message: "Ya casi llegamos al final de este calendario, pero nuestro amor apenas sigue escribiendo sus mejores capítulos.", imageUrl: "", coupon: "Vale por una cena romántica juntos" },
+      { day: 20, title: "Día 20 · Gracias por tanto", message: "Gracias por tu paciencia, por tu ternura y por hacerme sentir la persona más afortunada del mundo.", imageUrl: "", coupon: "" },
+      { day: 21, title: "Invierno cálido contigo", message: "Aunque haga frío afuera, pensar en ti siempre me abriga el alma.", imageUrl: "", coupon: "Vale por una noche de mantas, chocolate y abrazos" },
+      { day: 22, title: "Solo dos días más", message: "Cada vez falta menos para Nochebuena, y mi único deseo en mi lista eres tú.", imageUrl: "", coupon: "" },
+      { day: 23, title: "La víspera de la víspera", message: "Mañana es 24 de diciembre. Hoy solo quiero abrazarte fuerte y agradecer por este año a tu lado.", imageUrl: "", coupon: "Vale por mil besos acumulados" },
+      { day: 24, title: "¡Feliz Navidad, Mi Amor!", message: "Llegamos al día 24. Gracias por abrir cada día conmigo. Eres el mejor regalo que la vida me ha dado. ¡Te amo con todo mi corazón, hoy y siempre!", imageUrl: "", coupon: "Vale por una Navidad inolvidable a mi lado" }
+    ];
+
+    // =========================================================================
+    // 3. UTILIDADES DE INTERFAZ Y MENSAJES INLINE
+    // =========================================================================
+    let toastTimeout = null;
+    function showToast(message, iconClass = "fa-heart") {
+      const toast = document.getElementById("toastNotification");
+      const toastMsg = document.getElementById("toastMessage");
+      const toastIcon = document.getElementById("toastIcon");
+
+      toastMsg.textContent = message;
+      toastIcon.className = `fa-solid ${iconClass} text-amber-400`;
+
+      toast.classList.remove("opacity-0", "-translate-y-2");
+      toast.classList.add("opacity-100", "translate-y-0");
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove("opacity-100", "translate-y-0");
+        toast.classList.add("opacity-0", "-translate-y-2");
+      }, 3600);
+    }
+
+    function showStatusBox(boxId, message, type = "error") {
+      const box = document.getElementById(boxId);
+      if (!box) return;
+      box.textContent = message;
+      box.classList.remove("hidden", "bg-red-950/80", "border-red-400/50", "text-red-200", "bg-emerald-950/80", "border-emerald-400/50", "text-emerald-200", "bg-amber-950/80", "border-amber-400/50", "text-amber-200");
+
+      if (type === "success") {
+        box.classList.add("bg-emerald-950/80", "border", "border-emerald-400/50", "text-emerald-200");
+      } else if (type === "info") {
+        box.classList.add("bg-amber-950/80", "border", "border-amber-400/50", "text-amber-200");
+      } else {
+        box.classList.add("bg-red-950/80", "border", "border-red-400/50", "text-red-200");
+      }
+    }
+
+    function hideStatusBox(boxId) {
+      const box = document.getElementById(boxId);
+      if (box) box.classList.add("hidden");
+    }
+
+    function switchView(screenName) {
+      const screens = ["loadingScreen", "welcomeScreen", "createScreen", "openExistingScreen", "calendarMain"];
+      screens.forEach((id) => document.getElementById(id).classList.add("hidden"));
+      document.getElementById(screenName).classList.remove("hidden");
+
+      const btnHome = document.getElementById("btnGoHome");
+      if (screenName === "welcomeScreen" || screenName === "loadingScreen") {
+        btnHome.classList.add("hidden");
+        btnHome.classList.remove("inline-flex");
+      } else {
+        btnHome.classList.remove("hidden");
+        btnHome.classList.add("inline-flex");
+      }
+
+      if (screenName !== "calendarMain") {
+        document.getElementById("musicPlayerBar").classList.add("hidden");
+        document.getElementById("btnCopyPartnerLinkTop").classList.add("hidden");
+        document.getElementById("btnOpenGeneralSettings").classList.add("hidden");
+        document.getElementById("btnToggleEditMode").classList.add("hidden");
+        document.getElementById("modeIndicator").classList.add("hidden");
+      }
+    }
+
+    function initFairyLights() {
+      const container = document.getElementById("fairyLightsContainer");
+      const count = window.innerWidth < 640 ? 14 : 26;
+      container.innerHTML = "";
+      for (let i = 0; i < count; i++) {
+        const bulb = document.createElement("span");
+        bulb.className = "bulb";
+        container.appendChild(bulb);
+      }
+    }
+
+    function initSnowCanvas() {
+      const canvas = document.getElementById("snowCanvas");
+      const ctx = canvas.getContext("2d");
+      let width = (canvas.width = window.innerWidth);
+      let height = (canvas.height = window.innerHeight);
+
+      const flakes = Array.from({ length: Math.min(70, Math.floor(width / 16)) }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 2.3 + 0.8,
+        speedY: Math.random() * 0.65 + 0.25,
+        speedX: (Math.random() - 0.5) * 0.35,
+        opacity: Math.random() * 0.55 + 0.2
+      }));
+
+      window.addEventListener("resize", () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+        initFairyLights();
+      });
+
+      function animateSnow() {
+        ctx.clearRect(0, 0, width, height);
+        for (const f of flakes) {
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 250, 240, ${f.opacity})`;
+          ctx.fill();
+
+          f.y += f.speedY;
+          f.x += f.speedX;
+          if (f.y > height) { f.y = -5; f.x = Math.random() * width; }
+          if (f.x > width) f.x = 0;
+          if (f.x < 0) f.x = width;
+        }
+        requestAnimationFrame(animateSnow);
+      }
+      animateSnow();
+    }
+
+    // =========================================================================
+    // 4. VALIDACIÓN DE FECHA OFICIAL DESDE INTERNET (AMERICA/MANAGUA)
+    // =========================================================================
+    function formatManaguaDateParts(dateObj) {
+      const formatter = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "America/Managua",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      });
+      const iso = formatter.format(dateObj);
+      const [y, m, d] = iso.split("-").map(Number);
+      return { iso, year: y, month: m, day: d };
+    }
+
+    async function fetchOfficialDate() {
+      const badge = document.getElementById("realDateBadge");
+      let resolvedDate = null;
+
+      // Fuente 1: WorldTimeAPI para America/Managua
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 3000);
+        const res = await fetch("https://worldtimeapi.org/api/timezone/America/Managua", {
+          signal: controller.signal,
+          cache: "no-store"
+        });
+        clearTimeout(timer);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.datetime) {
+            const iso = data.datetime.slice(0, 10);
+            const [y, m, d] = iso.split("-").map(Number);
+            resolvedDate = { iso, year: y, month: m, day: d };
+          }
+        }
+      } catch (_) {}
+
+      // Fuente 2: TimeAPI.io para America/Managua
+      if (!resolvedDate) {
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 3000);
+          const res = await fetch("https://timeapi.io/api/Time/current/zone?timeZone=America/Managua", {
+            signal: controller.signal,
+            cache: "no-store"
+          });
+          clearTimeout(timer);
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.year && data.month && data.day) {
+              const iso = `${String(data.year).padStart(4, "0")}-${String(data.month).padStart(2, "0")}-${String(data.day).padStart(2, "0")}`;
+              resolvedDate = { iso, year: Number(data.year), month: Number(data.month), day: Number(data.day) };
+            }
+          }
+        } catch (_) {}
+      }
+
+      // Fuente 3: Cabecera HTTP Date del servidor
+      if (!resolvedDate) {
+        try {
+          const res = await fetch(window.location.href, { method: "HEAD", cache: "no-store" });
+          const headerDate = res.headers.get("date");
+          if (headerDate) {
+            const parsed = new Date(headerDate);
+            if (!isNaN(parsed.getTime())) {
+              resolvedDate = formatManaguaDateParts(parsed);
+            }
+          }
+        } catch (_) {}
+      }
+
+      // Respaldo final
+      if (!resolvedDate) {
+        resolvedDate = formatManaguaDateParts(new Date());
+      }
+
+      officialDateISO = resolvedDate.iso;
+
+      if (resolvedDate.year < TARGET_YEAR || (resolvedDate.year === TARGET_YEAR && resolvedDate.month < TARGET_MONTH)) {
+        officialDayOfMonth = 0;
+      } else if (resolvedDate.year === TARGET_YEAR && resolvedDate.month === TARGET_MONTH) {
+        officialDayOfMonth = resolvedDate.day;
+      } else {
+        officialDayOfMonth = 31;
+      }
+
+      const meses = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+      badge.textContent = `Fecha oficial: ${resolvedDate.day} de ${meses[resolvedDate.month - 1]} de ${resolvedDate.year}`;
+    }
+
+    function isDayUnlockedByDate(dayNum) {
+      return officialDayOfMonth >= dayNum;
+    }
+
+    // =========================================================================
+    // 5. REPRODUCTOR DE MÚSICA (YOUTUBE, MP3 O MELODÍA NAVIDEÑA)
+    // =========================================================================
+    let isPlayingMusic = false;
+    let musicMode = "synth";
+    let ytPlayer = null;
+    let ytReady = false;
+    let pendingYtVideoId = null;
+    let synthInterval = null;
+    let audioCtx = null;
+
+    function extractYouTubeId(url) {
+      if (!url) return null;
+      const regExp = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
+      const match = url.match(regExp);
+      return match ? match[1] : null;
+    }
+
+    function loadYouTubeAPI() {
+      if (window.YT && window.YT.Player) {
+        ytReady = true;
+        return;
+      }
+      if (document.getElementById("yt-iframe-api")) return;
+      const tag = document.createElement("script");
+      tag.id = "yt-iframe-api";
+      tag.src = "https://www.youtube.com/iframe_api";
+      document.head.appendChild(tag);
+    }
+
+    window.onYouTubeIframeAPIReady = function () {
+      ytReady = true;
+      if (pendingYtVideoId) initYouTubePlayer(pendingYtVideoId);
+    };
+
+    function initYouTubePlayer(videoId) {
+      if (!ytReady) {
+        pendingYtVideoId = videoId;
+        loadYouTubeAPI();
+        return;
+      }
+      if (ytPlayer && typeof ytPlayer.loadVideoById === "function") {
+        ytPlayer.cueVideoById(videoId);
+        return;
+      }
+      ytPlayer = new YT.Player("ytPlayer", {
+        height: "10",
+        width: "10",
+        videoId: videoId,
+        playerVars: { autoplay: 0, controls: 0, loop: 1, playlist: videoId },
+        events: {
+          onReady: (e) => {
+            e.target.setVolume(Number(document.getElementById("musicVolume").value));
+            if (isPlayingMusic) e.target.playVideo();
+          },
+          onStateChange: (e) => {
+            if (e.data === YT.PlayerState.PLAYING) updateMusicUIState(true);
+            else if (e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED) updateMusicUIState(false);
+          }
+        }
+      });
+    }
+
+    function startChristmasSynth() {
+      stopChristmasSynth();
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!audioCtx) audioCtx = new AudioContextClass();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+
+      const melody = [392.00, 440.00, 392.00, 329.63, 392.00, 440.00, 392.00, 329.63, 587.33, 587.33, 493.88, 523.25, 523.25, 392.00];
+      let step = 0;
+
+      const playNote = () => {
+        if (!isPlayingMusic || musicMode !== "synth") return;
+        const vol = Number(document.getElementById("musicVolume").value) / 100;
+        if (vol <= 0.01) return;
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(melody[step % melody.length], audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(vol * 0.14, audioCtx.currentTime + 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.0008, audioCtx.currentTime + 1.1);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 1.15);
+        step++;
+      };
+
+      playNote();
+      synthInterval = setInterval(playNote, 950);
+    }
+
+    function stopChristmasSynth() {
+      if (synthInterval) {
+        clearInterval(synthInterval);
+        synthInterval = null;
+      }
+    }
+
+    function configureMusicSource(songUrl, songName) {
+      const titleEl = document.getElementById("musicSongTitle");
+      const audioEl = document.getElementById("html5AudioPlayer");
+
+      stopChristmasSynth();
+      audioEl.pause();
+      if (ytPlayer && typeof ytPlayer.pauseVideo === "function") ytPlayer.pauseVideo();
+      isPlayingMusic = false;
+      updateMusicUIState(false);
+
+      const cleanUrl = (songUrl || "").trim();
+      const ytId = extractYouTubeId(cleanUrl);
+
+      if (ytId) {
+        musicMode = "youtube";
+        titleEl.textContent = songName || "Nuestra Canción de Navidad";
+        loadYouTubeAPI();
+        initYouTubePlayer(ytId);
+      } else if (cleanUrl) {
+        musicMode = "audio";
+        titleEl.textContent = songName || "Nuestra Canción de Navidad";
+        audioEl.src = cleanUrl;
+        audioEl.volume = Number(document.getElementById("musicVolume").value) / 100;
+      } else {
+        musicMode = "synth";
+        titleEl.textContent = songName || "Melodía Navideña Suave";
+      }
+    }
+
+    function updateMusicUIState(playing) {
+      isPlayingMusic = playing;
+      const icon = document.getElementById("musicPlayIcon");
+      const status = document.getElementById("musicStatusText");
+      if (playing) {
+        icon.className = "fa-solid fa-pause";
+        status.textContent = "Reproduciendo música navideña...";
+      } else {
+        icon.className = "fa-solid fa-play ml-0.5";
+        status.textContent = "Toca Play para escuchar nuestra canción";
+      }
+    }
+
+    function toggleMusicPlayback() {
+      const audioEl = document.getElementById("html5AudioPlayer");
+      if (!isPlayingMusic) {
+        if (musicMode === "youtube" && ytPlayer && typeof ytPlayer.playVideo === "function") {
+          ytPlayer.playVideo();
+          updateMusicUIState(true);
+        } else if (musicMode === "audio") {
+          audioEl.play().then(() => updateMusicUIState(true)).catch(() => {
+            showToast("No se pudo abrir ese enlace de audio. Prueba con un enlace de YouTube.", "fa-circle-exclamation");
+          });
+        } else {
+          isPlayingMusic = true;
+          startChristmasSynth();
+          updateMusicUIState(true);
+        }
+      } else {
+        if (musicMode === "youtube" && ytPlayer && typeof ytPlayer.pauseVideo === "function") ytPlayer.pauseVideo();
+        else if (musicMode === "audio") audioEl.pause();
+        else stopChristmasSynth();
+        updateMusicUIState(false);
+      }
+    }
+
+    // =========================================================================
+    // 6. FIREBASE AUTH Y FIRESTORE CON MANEJO ROBUSTO DE ERRORES
+    // =========================================================================
+    async function ensureFirebaseAuth() {
+      if (firestoreReady && currentUser) return true;
+      if (!firebaseConfig) {
+        throw new Error("Configuración de base de datos no disponible.");
+      }
+      if (!app) {
+        app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+      }
+      if (!auth.currentUser) {
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+      }
+      currentUser = auth.currentUser;
+      firestoreReady = Boolean(currentUser);
+      return firestoreReady;
+    }
+
+    function getCalendarDocRef(id) {
+      return doc(db, "artifacts", appId, "public", "data", "advent_calendars", id);
+    }
+
+    function generateCalendarId() {
+      const chars = "abcdefghjkmnpqrstuvwxyz23456789";
+      let result = "nav-";
+      for (let i = 0; i < 10; i++) {
+        result += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return result;
+    }
+
+    function extractCalendarIdFromInput(rawInput) {
+      const trimmed = (rawInput || "").trim();
+      if (!trimmed) return "";
+      try {
+        if (trimmed.includes("cal=")) {
+          const url = new URL(trimmed.startsWith("http") ? trimmed : `https://example.com/?${trimmed}`);
+          const param = url.searchParams.get("cal");
+          if (param) return param.trim();
+        }
+      } catch (_) {}
+      return trimmed;
+    }
+
+    async function createNewCalendar(title, toName, fromName, pin, songUrl) {
+      await ensureFirebaseAuth();
+      const newId = generateCalendarId();
+      const cleanSong = (songUrl || "").trim();
+
+      const payload = {
+        id: newId,
+        title: title.trim(),
+        subtitle: "Cada día de diciembre guarda un pedacito de lo que siento por ti. Abre una sorpresa cada día hasta Navidad.",
+        toName: toName.trim(),
+        fromName: fromName.trim(),
+        editPin: pin.trim(),
+        songUrl: cleanSong,
+        songName: cleanSong ? "Nuestra Canción de Navidad" : "Melodía Navideña Suave",
+        days: DEFAULT_ROMANTIC_DAYS,
+        openedDays: [],
+        createdAt: Date.now()
+      };
+
+      await setDoc(getCalendarDocRef(newId), payload);
+
+      // Guardar referencia reciente en el navegador
+      safeSetLocal("advent_last_id", newId);
+      safeSetLocal("advent_last_title", payload.title);
+
+      // Actualizar URL con ?cal=<id>
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set("cal", newId);
+        window.history.replaceState({}, "", url.toString());
+      } catch (_) {}
+
+      calendarId = newId;
+      calendarData = payload;
+      isEditMode = true; // Entra directo en Modo Edición sin pedir PIN
+      subscribeToCalendar(newId);
+      showToast("¡Guardado ✓! Ya puedes editar cualquier día o copiar el enlace.", "fa-check");
+    }
+
+    function subscribeToCalendar(id) {
+      if (unsubscribeSnapshot) unsubscribeSnapshot();
+
+      unsubscribeSnapshot = onSnapshot(
+        getCalendarDocRef(id),
+        (snapshot) => {
+          if (!snapshot.exists()) {
+            switchView("welcomeScreen");
+            showToast("No encontramos ese calendario. Puedes crear uno nuevo aquí.", "fa-circle-info");
+            return;
+          }
+
+          const prevSongUrl = calendarData ? calendarData.songUrl : null;
+          const prevSongName = calendarData ? calendarData.songName : null;
+          calendarData = snapshot.data();
+
+          safeSetLocal("advent_last_id", id);
+          safeSetLocal("advent_last_title", calendarData.title || "Calendario Navideño");
+
+          switchView("calendarMain");
+          document.getElementById("musicPlayerBar").classList.remove("hidden");
+
+          if (prevSongUrl !== calendarData.songUrl || prevSongName !== calendarData.songName) {
+            configureMusicSource(calendarData.songUrl, calendarData.songName);
+          }
+
+          renderCalendarUI();
+        },
+        (error) => {
+          console.error("Error de conexión con Firestore:", error);
+          showToast("Error de conexión al sincronizar. Reintentando...", "fa-triangle-exclamation");
+        }
+      );
+    }
+
+    // =========================================================================
+    // 7. RENDERIZADO DEL CALENDARIO (MODO REGALO VS MODO EDICIÓN)
+    // =========================================================================
+    function renderCalendarUI() {
+      if (!calendarData) return;
+
+      document.getElementById("calTitleDisplay").textContent = calendarData.title;
+      document.getElementById("calSubtitleDisplay").textContent = calendarData.subtitle;
+      document.getElementById("calToDisplay").textContent = calendarData.toName;
+      document.getElementById("calFromDisplay").textContent = calendarData.fromName;
+
+      const btnCopyTop = document.getElementById("btnCopyPartnerLinkTop");
+      const btnSettings = document.getElementById("btnOpenGeneralSettings");
+      const btnToggleEdit = document.getElementById("btnToggleEditMode");
+      const modeBadge = document.getElementById("modeIndicator");
+      const editBanner = document.getElementById("editBanner");
+      const editBtnLabel = document.getElementById("editBtnLabel");
+      const editLockIcon = document.getElementById("editLockIcon");
+
+      btnToggleEdit.classList.remove("hidden");
+      btnToggleEdit.classList.add("inline-flex");
+
+      if (isEditMode) {
+        btnCopyTop.classList.remove("hidden");
+        btnCopyTop.classList.add("inline-flex");
+        btnSettings.classList.remove("hidden");
+        btnSettings.classList.add("inline-flex");
+        modeBadge.classList.remove("hidden");
+        modeBadge.classList.add("inline-flex");
+        editBanner.classList.remove("hidden");
+        editBtnLabel.textContent = "Salir de Edición";
+        editLockIcon.className = "fa-solid fa-lock-open text-emerald-400";
+      } else {
+        btnCopyTop.classList.add("hidden");
+        btnCopyTop.classList.remove("inline-flex");
+        btnSettings.classList.add("hidden");
+        btnSettings.classList.remove("inline-flex");
+        modeBadge.classList.add("hidden");
+        modeBadge.classList.remove("inline-flex");
+        editBanner.classList.add("hidden");
+        editBtnLabel.textContent = "Editar (PIN)";
+        editLockIcon.className = "fa-solid fa-lock text-amber-300";
+      }
+
+      const openedSet = new Set(calendarData.openedDays || []);
+      const openedCount = openedSet.size;
+      document.getElementById("progressText").textContent = `${openedCount} / 24 días`;
+      document.getElementById("progressBar").style.width = `${Math.round((openedCount / 24) * 100)}%`;
+
+      const grid = document.getElementById("daysGrid");
+      grid.innerHTML = "";
+      const daysList = calendarData.days || DEFAULT_ROMANTIC_DAYS;
+
+      daysList.forEach((item) => {
+        const dayNum = item.day;
+        const unlockedByDate = isDayUnlockedByDate(dayNum);
+        const isTodayExact = officialDayOfMonth === dayNum;
+        const isOpened = openedSet.has(dayNum);
+
+        const card = document.createElement("button");
+        card.type = "button";
+
+        let cardClasses = "advent-card relative group flex flex-col justify-between p-4 rounded-2xl border text-left min-h-[146px] sm:min-h-[162px] transition-all overflow-hidden ";
+
+        if (isEditMode) {
+          cardClasses += "bg-gradient-to-br from-[#1b3a34] to-[#112420] border-amber-400/45 hover:border-amber-300 shadow-lg";
+        } else if (isTodayExact) {
+          cardClasses += "bg-gradient-to-br from-red-900/90 via-[#2a1519] to-[#172c27] border-amber-300 shadow-[0_0_25px_rgba(251,191,36,0.28)] ring-2 ring-amber-400/50";
+        } else if (unlockedByDate) {
+          cardClasses += isOpened
+            ? "bg-gradient-to-br from-[#16332c]/90 to-[#0e201c]/90 border-emerald-400/35 hover:border-emerald-300/60 shadow-md"
+            : "bg-gradient-to-br from-[#233d36] to-[#142823] border-amber-400/45 hover:border-amber-300 shadow-lg";
+        } else {
+          cardClasses += "bg-black/45 border-white/10 opacity-85 hover:opacity-95 cursor-pointer";
+        }
+
+        card.className = cardClasses;
+
+        let statusIconHtml = "";
+        let statusText = "";
+
+        if (isEditMode) {
+          statusIconHtml = `<span class="w-7 h-7 rounded-full bg-amber-400/20 text-amber-300 flex items-center justify-center text-xs"><i class="fa-solid fa-pen"></i></span>`;
+          statusText = "Tocar para editar";
+        } else if (isTodayExact) {
+          statusIconHtml = `<span class="w-7 h-7 rounded-full bg-amber-400 text-stone-950 flex items-center justify-center text-xs animate-bounce"><i class="fa-solid fa-gift"></i></span>`;
+          statusText = "¡Abre hoy!";
+        } else if (unlockedByDate) {
+          statusIconHtml = isOpened
+            ? `<span class="w-7 h-7 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-xs"><i class="fa-solid fa-envelope-open-text"></i></span>`
+            : `<span class="w-7 h-7 rounded-full bg-amber-400/20 text-amber-300 flex items-center justify-center text-xs"><i class="fa-solid fa-envelope"></i></span>`;
+          statusText = isOpened ? "Leído · Abrir" : "Disponible";
+        } else {
+          statusIconHtml = `<span class="w-7 h-7 rounded-full bg-white/5 text-amber-200/50 flex items-center justify-center text-xs"><i class="fa-solid fa-lock"></i></span>`;
+          statusText = `Se abre el ${dayNum} de dic`;
+        }
+
+        const previewTitle = (isEditMode || unlockedByDate)
+          ? `<p class="text-xs font-medium text-amber-100/90 line-clamp-2 mt-1">${escapeHtml(item.title)}</p>`
+          : `<p class="text-[11px] text-white/40 italic mt-1">Sorpresa cerrada</p>`;
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between w-full">
+            <span class="font-serif-romantic text-2xl sm:text-3xl font-bold ${unlockedByDate || isEditMode ? 'text-amber-200' : 'text-white/45'}">
+              ${dayNum}
+            </span>
+            ${statusIconHtml}
+          </div>
+          <div class="my-auto pt-2">${previewTitle}</div>
+          <div class="pt-2 border-t border-white/10 flex items-center justify-between text-[11px] ${isTodayExact && !isEditMode ? 'text-amber-300 font-semibold' : 'text-amber-100/65'}">
+            <span>${statusText}</span>
+            ${dayNum === 24 ? '<i class="fa-solid fa-star text-amber-400"></i>' : ''}
+          </div>
+        `;
+
+        card.addEventListener("click", () => handleDayCardClick(item, card));
+        grid.appendChild(card);
+      });
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = str || "";
+      return div.innerHTML;
+    }
+
+    // =========================================================================
+    // 8. INTERACCIÓN CON CADA DÍA
+    // =========================================================================
+    async function handleDayCardClick(dayItem, cardElement) {
+      if (isEditMode) {
+        openDayEditModal(dayItem);
+        return;
+      }
+
+      if (!isDayUnlockedByDate(dayItem.day)) {
+        cardElement.classList.remove("shake-locked");
+        void cardElement.offsetWidth;
+        cardElement.classList.add("shake-locked");
+
+        const msg = officialDayOfMonth === 0
+          ? `Aún no empieza diciembre, mi amor. Se abre el ${dayItem.day} de diciembre.`
+          : `¡Todavía no! Esta sorpresa se abre el ${dayItem.day} de diciembre.`;
+        showToast(msg, "fa-lock");
+        return;
+      }
+
+      openDayViewModal(dayItem);
+
+      const openedSet = new Set(calendarData.openedDays || []);
+      if (!openedSet.has(dayItem.day) && calendarId) {
+        openedSet.add(dayItem.day);
+        try {
+          await ensureFirebaseAuth();
+          await updateDoc(getCalendarDocRef(calendarId), {
+            openedDays: Array.from(openedSet)
+          });
+        } catch (err) {
+          console.error("No se pudo marcar como leído:", err);
+        }
+      }
+    }
+
+    function openDayViewModal(dayItem) {
+      document.getElementById("modalDayBadge").textContent = `${dayItem.day} de Diciembre · Día #${dayItem.day}`;
+      document.getElementById("modalDayTitle").textContent = dayItem.title;
+      document.getElementById("modalDayMessage").textContent = dayItem.message;
+      document.getElementById("modalSignature").textContent = `Para ${calendarData.toName}, con amor de ${calendarData.fromName}`;
+
+      const imgWrap = document.getElementById("modalDayImageWrap");
+      const imgEl = document.getElementById("modalDayImage");
+      if (dayItem.imageUrl && dayItem.imageUrl.trim()) {
+        imgEl.src = dayItem.imageUrl.trim();
+        imgWrap.classList.remove("hidden");
+      } else {
+        imgWrap.classList.add("hidden");
+        imgEl.src = "";
+      }
+
+      const couponWrap = document.getElementById("modalDayCouponWrap");
+      const couponText = document.getElementById("modalDayCouponText");
+      if (dayItem.coupon && dayItem.coupon.trim()) {
+        couponText.textContent = dayItem.coupon.trim();
+        couponWrap.classList.remove("hidden");
+      } else {
+        couponWrap.classList.add("hidden");
+      }
+
+      document.getElementById("dayViewModal").classList.remove("hidden");
+    }
+
+    function openDayEditModal(dayItem) {
+      hideStatusBox("editDayStatusBox");
+      document.getElementById("editModalHeading").textContent = `Editar Día ${dayItem.day} de Diciembre`;
+      document.getElementById("editDayNumber").value = dayItem.day;
+      document.getElementById("editDayTitle").value = dayItem.title || "";
+      document.getElementById("editDayMessage").value = dayItem.message || "";
+      document.getElementById("editDayImageUrl").value = dayItem.imageUrl || "";
+      document.getElementById("editDayCoupon").value = dayItem.coupon || "";
+      document.getElementById("dayEditModal").classList.remove("hidden");
+    }
+
+    function copyShareablePartnerLink() {
+      if (!calendarId) return;
+      const shareUrl = new URL(window.location.href);
+      shareUrl.searchParams.set("cal", calendarId);
+      const finalLink = shareUrl.toString();
+
+      const tempInput = document.createElement("input");
+      tempInput.value = finalLink;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      tempInput.setSelectionRange(0, 99999);
+      document.execCommand("copy");
+      document.body.removeChild(tempInput);
+
+      showToast("¡Enlace copiado ✓! Envíalo a tu pareja (se abrirá en Modo Regalo).", "fa-heart");
+    }
+
+    // =========================================================================
+    // 9. EVENTOS DE BOTONES Y FORMULARIOS (CON FEEDBACK INLINE VISIBLE)
+    // =========================================================================
+    function bindEvents() {
+      // Navegación Pantalla Bienvenida
+      document.getElementById("btnShowCreateForm").addEventListener("click", () => {
+        hideStatusBox("createStatusBox");
+        switchView("createScreen");
+      });
+
+      document.getElementById("btnShowOpenExisting").addEventListener("click", () => {
+        hideStatusBox("existingStatusBox");
+        const savedId = safeGetLocal("advent_last_id");
+        if (savedId) {
+          document.getElementById("existingCalInput").value = savedId;
+        }
+        switchView("openExistingScreen");
+      });
+
+      document.getElementById("btnBackFromCreate").addEventListener("click", () => switchView("welcomeScreen"));
+      document.getElementById("btnBackFromExisting").addEventListener("click", () => switchView("welcomeScreen"));
+
+      document.getElementById("btnGoHome").addEventListener("click", () => {
+        if (unsubscribeSnapshot) unsubscribeSnapshot();
+        calendarId = null;
+        calendarData = null;
+        isEditMode = false;
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.delete("cal");
+          window.history.replaceState({}, "", url.toString());
+        } catch (_) {}
+        refreshRecentCalendarBanner();
+        switchView("welcomeScreen");
+      });
+
+      document.getElementById("btnOpenRecentCalendar").addEventListener("click", async () => {
+        const savedId = safeGetLocal("advent_last_id");
+        if (!savedId) return;
+        switchView("loadingScreen");
+        try {
+          await ensureFirebaseAuth();
+          calendarId = savedId;
+          isEditMode = false;
+          try {
+            const url = new URL(window.location.href);
+            url.searchParams.set("cal", savedId);
+            window.history.replaceState({}, "", url.toString());
+          } catch (_) {}
+          subscribeToCalendar(savedId);
+        } catch (err) {
+          switchView("welcomeScreen");
+          showToast("Error de conexión al abrir el calendario.", "fa-triangle-exclamation");
+        }
+      });
+
+      // Crear nuevo calendario
+      document.getElementById("createCalendarForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("btnCreateSubmit");
+        const title = document.getElementById("setupTitle").value;
+        const toName = document.getElementById("setupToName").value;
+        const fromName = document.getElementById("setupFromName").value;
+        const pin = document.getElementById("setupPin").value.trim();
+        const songUrl = document.getElementById("setupSongUrl").value;
+
+        if (pin.length < 4) {
+          showStatusBox("createStatusBox", "El PIN debe tener al menos 4 caracteres o números.", "error");
+          return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i> <span>Guardando calendario...</span>`;
+        showStatusBox("createStatusBox", "Creando tu calendario privado en la nube...", "info");
+
+        try {
+          await createNewCalendar(title, toName, fromName, pin, songUrl);
+        } catch (err) {
+          console.error("Error creando calendario:", err);
+          showStatusBox("createStatusBox", "No se pudo guardar en la nube. Revisa tu conexión e intenta de nuevo.", "error");
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fa-solid fa-sparkles"></i> <span>Guardar y Empezar a Editar mis 24 Días</span>`;
+        }
+      });
+
+      // Abrir calendario existente + validar PIN desde pantalla de inicio
+      document.getElementById("openExistingForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const rawCal = document.getElementById("existingCalInput").value;
+        const enteredPin = document.getElementById("existingPinInput").value.trim();
+        const extractedId = extractCalendarIdFromInput(rawCal);
+
+        if (!extractedId) {
+          showStatusBox("existingStatusBox", "Por favor ingresa el código o enlace del calendario.", "error");
+          return;
+        }
+
+        const btn = document.getElementById("btnOpenExistingSubmit");
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i> <span>Verificando...</span>`;
+        showStatusBox("existingStatusBox", "Cargando calendario y verificando PIN...", "info");
+
+        try {
+          await ensureFirebaseAuth();
+          const snap = await getDoc(getCalendarDocRef(extractedId));
+          if (!snap.exists()) {
+            showStatusBox("existingStatusBox", "No existe ningún calendario con ese código. Revisa el enlace o crea uno nuevo.", "error");
+            return;
+          }
+
+          const data = snap.data();
+          if (String(data.editPin || "").trim() !== enteredPin) {
+            showStatusBox("existingStatusBox", "PIN incorrecto, intenta de nuevo.", "error");
+            return;
+          }
+
+          // PIN correcto -> Entrar directo en Modo Edición
+          calendarId = extractedId;
+          calendarData = data;
+          isEditMode = true;
+          try {
+            const url = new URL(window.location.href);
+            url.searchParams.set("cal", extractedId);
+            window.history.replaceState({}, "", url.toString());
+          } catch (_) {}
+          subscribeToCalendar(extractedId);
+          showToast("¡Bienvenido! Modo Edición desbloqueado.", "fa-lock-open");
+        } catch (err) {
+          console.error("Error abriendo calendario existente:", err);
+          showStatusBox("existingStatusBox", "Error de conexión al verificar el PIN. Reintenta en unos segundos.", "error");
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fa-solid fa-lock-open"></i> <span>Entrar a Editar</span>`;
+        }
+      });
+
+      // Botón Editar (PIN) / Salir de Edición dentro del calendario
+      document.getElementById("btnToggleEditMode").addEventListener("click", () => {
+        if (isEditMode) {
+          isEditMode = false;
+          renderCalendarUI();
+          showToast("Cambiaste a Vista de Regalo (así lo ve tu pareja).", "fa-gift");
+        } else {
+          document.getElementById("pinInput").value = "";
+          hideStatusBox("pinStatusBox");
+          document.getElementById("pinModal").classList.remove("hidden");
+          setTimeout(() => document.getElementById("pinInput").focus(), 100);
+        }
+      });
+
+      document.getElementById("btnFinishEditing").addEventListener("click", () => {
+        isEditMode = false;
+        renderCalendarUI();
+        showToast("Vista previa de regalo activa.", "fa-eye");
+      });
+
+      // Validar PIN en el modal del calendario
+      document.getElementById("pinForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const entered = document.getElementById("pinInput").value.trim();
+        const btn = document.getElementById("btnSubmitPin");
+
+        if (!entered) {
+          showStatusBox("pinStatusBox", "Escribe tu PIN secreto primero.", "error");
+          return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = "Verificando...";
+        showStatusBox("pinStatusBox", "Comprobando PIN...", "info");
+
+        try {
+          // Si por alguna razón calendarData no estaba en memoria, leerlo de Firestore
+          if (!calendarData && calendarId) {
+            await ensureFirebaseAuth();
+            const snap = await getDoc(getCalendarDocRef(calendarId));
+            if (snap.exists()) {
+              calendarData = snap.data();
+            }
+          }
+
+          if (!calendarData) {
+            showStatusBox("pinStatusBox", "No hay calendario cargado. Vuelve al inicio para crear uno.", "error");
+            return;
+          }
+
+          if (String(calendarData.editPin || "").trim() === entered) {
+            isEditMode = true;
+            document.getElementById("pinModal").classList.add("hidden");
+            renderCalendarUI();
+            showToast("¡PIN correcto! Toca cualquier día para editarlo.", "fa-wand-magic-sparkles");
+          } else {
+            showStatusBox("pinStatusBox", "PIN incorrecto, intenta de nuevo.", "error");
+          }
+        } catch (err) {
+          console.error("Error validando PIN:", err);
+          showStatusBox("pinStatusBox", "Error de conexión al validar. Intenta de nuevo.", "error");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Desbloquear";
+        }
+      });
+
+      document.getElementById("btnCancelPin").addEventListener("click", () => {
+        document.getElementById("pinModal").classList.add("hidden");
+      });
+
+      // Guardar edición de un día
+      document.getElementById("editDayForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!calendarId || !calendarData) return;
+
+        const dayNum = Number(document.getElementById("editDayNumber").value);
+        const updatedDays = (calendarData.days || DEFAULT_ROMANTIC_DAYS).map((d) => {
+          if (d.day === dayNum) {
+            return {
+              day: dayNum,
+              title: document.getElementById("editDayTitle").value.trim(),
+              message: document.getElementById("editDayMessage").value.trim(),
+              imageUrl: document.getElementById("editDayImageUrl").value.trim(),
+              coupon: document.getElementById("editDayCoupon").value.trim()
+            };
+          }
+          return d;
+        });
+
+        const btn = document.getElementById("btnSaveDayEdit");
+        btn.disabled = true;
+        btn.textContent = "Guardando...";
+        showStatusBox("editDayStatusBox", "Guardando cambios en la nube...", "info");
+
+        try {
+          await ensureFirebaseAuth();
+          await updateDoc(getCalendarDocRef(calendarId), { days: updatedDays });
+          document.getElementById("dayEditModal").classList.add("hidden");
+          showToast(`Día ${dayNum} guardado ✓`, "fa-check");
+        } catch (err) {
+          console.error("Error guardando día:", err);
+          showStatusBox("editDayStatusBox", "Error de conexión al guardar. Reintenta.", "error");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Guardar Día";
+        }
+      });
+
+      // Cerrar modales de día
+      document.getElementById("btnCloseViewModal").addEventListener("click", () => document.getElementById("dayViewModal").classList.add("hidden"));
+      document.getElementById("btnCloseViewModalBottom").addEventListener("click", () => document.getElementById("dayViewModal").classList.add("hidden"));
+      document.getElementById("btnCloseEditModal").addEventListener("click", () => document.getElementById("dayEditModal").classList.add("hidden"));
+      document.getElementById("btnCancelDayEdit").addEventListener("click", () => document.getElementById("dayEditModal").classList.add("hidden"));
+
+      // Configuración General (Título y Canción)
+      document.getElementById("btnOpenGeneralSettings").addEventListener("click", () => {
+        if (!calendarData) return;
+        hideStatusBox("generalStatusBox");
+        document.getElementById("genTitle").value = calendarData.title || "";
+        document.getElementById("genSubtitle").value = calendarData.subtitle || "";
+        document.getElementById("genToName").value = calendarData.toName || "";
+        document.getElementById("genFromName").value = calendarData.fromName || "";
+        document.getElementById("genSongUrl").value = calendarData.songUrl || "";
+        document.getElementById("genSongName").value = calendarData.songName || "";
+        document.getElementById("generalSettingsModal").classList.remove("hidden");
+      });
+
+      document.getElementById("generalSettingsForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!calendarId) return;
+
+        const btn = document.getElementById("btnSaveGeneral");
+        btn.disabled = true;
+        btn.textContent = "Guardando...";
+        showStatusBox("generalStatusBox", "Guardando título y canción...", "info");
+
+        try {
+          await ensureFirebaseAuth();
+          await updateDoc(getCalendarDocRef(calendarId), {
+            title: document.getElementById("genTitle").value.trim(),
+            subtitle: document.getElementById("genSubtitle").value.trim(),
+            toName: document.getElementById("genToName").value.trim(),
+            fromName: document.getElementById("genFromName").value.trim(),
+            songUrl: document.getElementById("genSongUrl").value.trim(),
+            songName: document.getElementById("genSongName").value.trim() || "Nuestra Canción de Navidad"
+          });
+          document.getElementById("generalSettingsModal").classList.add("hidden");
+          showToast("Título y canción guardados ✓", "fa-check");
+        } catch (err) {
+          console.error("Error guardando configuración:", err);
+          showStatusBox("generalStatusBox", "Error de conexión al guardar.", "error");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Guardar Cambios";
+        }
+      });
+
+      document.getElementById("btnCloseGeneralModal").addEventListener("click", () => document.getElementById("generalSettingsModal").classList.add("hidden"));
+      document.getElementById("btnCancelGeneral").addEventListener("click", () => document.getElementById("generalSettingsModal").classList.add("hidden"));
+
+      // Botones Copiar Enlace para Pareja
+      document.getElementById("btnCopyPartnerLinkTop").addEventListener("click", copyShareablePartnerLink);
+      document.getElementById("btnBannerCopyLink").addEventListener("click", copyShareablePartnerLink);
+
+      // Reproductor de música
+      document.getElementById("btnMusicPlayPause").addEventListener("click", toggleMusicPlayback);
+      document.getElementById("musicVolume").addEventListener("input", (e) => {
+        const vol = Number(e.target.value);
+        document.getElementById("html5AudioPlayer").volume = vol / 100;
+        if (ytPlayer && typeof ytPlayer.setVolume === "function") ytPlayer.setVolume(vol);
+      });
+    }
+
+    function refreshRecentCalendarBanner() {
+      const savedId = safeGetLocal("advent_last_id");
+      const savedTitle = safeGetLocal("advent_last_title");
+      const banner = document.getElementById("recentCalendarBanner");
+      if (savedId) {
+        document.getElementById("recentCalendarInfo").textContent = `${savedTitle || "Calendario Navideño"} (${savedId})`;
+        banner.classList.remove("hidden");
+      } else {
+        banner.classList.add("hidden");
+      }
+    }
+
+    // =========================================================================
+    // 10. INICIO DE LA APLICACIÓN
+    // =========================================================================
+    window.addEventListener("DOMContentLoaded", async () => {
+      initFairyLights();
+      initSnowCanvas();
+      bindEvents();
+
+      try {
+        await Promise.all([ensureFirebaseAuth(), fetchOfficialDate()]);
+
+        const params = new URLSearchParams(window.location.search);
+        const existingCalId = params.get("cal");
+
+        if (existingCalId) {
+          calendarId = existingCalId.trim();
+          isEditMode = false; // Inicia siempre en Modo Regalo al abrir un enlace
+          subscribeToCalendar(calendarId);
+        } else {
+          refreshRecentCalendarBanner();
+          switchView("welcomeScreen");
+        }
+      } catch (err) {
+        console.error("Error de arranque:", err);
+        document.getElementById("loadingScreen").innerHTML = `
+          <div class="max-w-md mx-auto p-6 rounded-2xl bg-red-950/70 border border-red-400/40 text-center">
+            <p class="text-red-200 font-semibold">Error de conexión con la nube</p>
+            <p class="text-xs text-amber-100/80 mt-1 mb-4">No se pudo iniciar la sesión segura. Verifica tu internet y vuelve a intentarlo.</p>
+            <button type="button" onclick="window.location.reload()" class="px-4 py-2 rounded-xl bg-amber-400 text-stone-950 font-bold text-xs">
+              Reintentar ahora
+            </button>
+          </div>
+        `;
+      }
+    });
+  </script>
+</body>
+</html>
